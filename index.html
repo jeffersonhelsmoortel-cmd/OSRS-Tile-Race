@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSRS PvM Tile Race</title>
+<meta name="claude:search" content="An interactive 40-tile Old School RuneScape PvM tile race board for clan bingo-style events, with medium to high skill boss and raid drop tasks. Teams roll a die, move tokens along a 40-tile race board, and mark tiles complete. Styled like the brown stone and parchment OSRS game interface, with the full rules and tile list below the board. A second view shows a clickable schematic world map of Gielinor regions listing each boss tile.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clan event board — game-night energy, but readable rules.
+   IDEA: the OSRS stone-and-parchment interface panel, as a race board.
+   PICTURE: the 40-tile serpentine board with team tokens.
+   COLOUR and TYPE: dark stone brown, parchment, OSRS orange; purple = raid purples. Pixelify Sans + Inter.
+   LAYOUT: board first under a modest title, team controls beside (stack on narrow), rules and tile list below. */
+:root{color-scheme:dark;--bg:#1f1a14;--stone:#2e271e;--panel:#3e3529;--edge:#5a4d3a;--parch:#d8c9a3;--ink:#efe6cf;--mute:#b5a888;--or:#ff981f;--yel:#ffe23a;--m:#8d7a4f;--h:#b8621b;--e:#7b3aa6;--red:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,sans-serif;color:var(--or);margin:0;line-height:1.05;text-wrap:balance}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px)}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:2px solid var(--edge);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--or)}button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}button:disabled{opacity:.4;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.tabs{display:flex;gap:8px;flex-wrap:wrap;max-width:1240px;margin:0 auto 14px}
+.tabs a{font:600 15px Inter,sans-serif;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:6px;border:2px solid var(--edge);background:var(--panel);color:var(--ink);text-decoration:none}
+.tabs a[aria-current=page]{border-color:var(--or);color:var(--or)}
+.tabs a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+</style>
+<nav class="tabs band" style="padding-bottom:0" aria-label="Views"><a href="#board" id="tabBoard">Race board</a><a href="#map" id="tabMap">World map</a></nav>
+<div id="vRace">
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;max-width:1240px;margin:0 auto 18px}
+.top h1{font-size:clamp(30px,4.5vw,46px)}
+.top p{margin:0;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;max-width:1240px;margin:0 auto}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.boardbox{background:var(--stone);border:3px solid var(--edge);border-radius:10px;padding:10px;box-shadow:inset 0 0 0 2px #00000055,0 10px 30px #0008}
+.board{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.tile{position:relative;aspect-ratio:1;border-radius:6px;padding:5px 6px;cursor:pointer;border:2px solid #0006;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;color:#1d160d;background:var(--parch);transition:transform .15s}
+.tile:hover,.tile:focus-visible{transform:translateY(-2px);outline:3px solid var(--yel);outline-offset:1px}
+.tile .n{display:inline-block;font:700 clamp(18px,2.2vw,26px)/1 "Pixelify Sans",sans-serif;color:var(--yel);background:#1f1a14e6;padding:3px 7px 4px;border-radius:5px;border:1px solid #000;text-shadow:0 1px 0 #000;margin-bottom:3px}
+.tile .b{font:600 12px/1.15 Inter,sans-serif}
+.tile.M{background:linear-gradient(160deg,#e6d8b2,#c9b27c)}
+.tile.H{background:linear-gradient(160deg,#f1b46a,#c8691f)}
+.tile.E{background:linear-gradient(160deg,#b77ad6,#6c2f94);color:#fff}
+.tile.S{background:linear-gradient(160deg,#7fb36a,#3f7a33);color:#fff}
+.tile.cp::after{content:"";position:absolute;top:5px;right:5px;width:12px;height:12px;border-radius:2px;background:var(--yel);box-shadow:0 0 0 2px #0007}
+.tile.done{box-shadow:inset 0 0 0 999px #0000004d}
+.toks{display:flex;flex-wrap:wrap;gap:3px;position:relative;z-index:3}
+.tok{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 3px #000a}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media(max-width:600px){.tile .b{display:none}.tile{padding:3px}.tile .n{font-size:15px;padding:2px 4px}.board{gap:3px}.tok{width:11px;height:11px;border-width:1px}}
+</style>
+<section class="band">
+  <div class="top">
+    <h1>PvM Tile Race — Medium/High</h1>
+    <p>40 tiles · multi-drop tasks · first to finish tile 40 wins</p>
+  </div>
+  <div class="wrap">
+    <div>
+      <div class="boardbox"><div class="board" id="board"><svg id="ov"></svg></div></div>
+      <div class="legend">
+        <span><i style="background:#c9b27c"></i>Medium</span><span><i style="background:#c8691f"></i>High</span><span><i style="background:#7b3aa6"></i>Elite / raid purples</span><span>Tap a tile for its task</span>
+      </div>
+    </div>
+    <aside id="side"></aside>
+  </div>
+</section>
+
+<style>
+#side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:2px solid var(--edge);border-radius:8px;padding:12px 14px}
+.card h3{font-size:20px;margin-bottom:6px}
+.det .num{font:700 34px "Pixelify Sans",sans-serif;color:var(--yel)}
+.det p{margin:6px 0 0}
+.det .x{margin-top:8px;padding:8px 10px;border-radius:6px;background:#0003;font-size:14px}
+.team{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}
+.team .dot{width:18px;height:18px;border-radius:50%;border:2px solid #fff}
+.team .nm{font-weight:600}
+.team .pos{font:700 18px "Pixelify Sans",sans-serif;color:var(--yel)}
+.team .st{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.team .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.team .acts button{flex:1 1 auto;min-height:40px;font-size:14px}
+.die{font:700 18px "Pixelify Sans",sans-serif;color:var(--or)}
+.log{max-height:170px;overflow:auto;font-size:13px;color:var(--mute);margin:0;padding-left:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+
+<style>
+.rules{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.rules h2{font-size:28px;margin-bottom:10px}
+.rules ol,.rules ul{margin:0;padding-left:20px}.rules li{margin:4px 0}
+.list{max-width:1240px;margin:24px auto 0}
+.list h2{font-size:28px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:2px solid var(--edge);border-radius:8px;overflow:hidden}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--edge);vertical-align:top}
+th{font-family:"Pixelify Sans",sans-serif;color:var(--or);font-size:16px;font-weight:500}
+td:first-child{font:700 16px "Pixelify Sans",sans-serif;color:var(--yel);width:3em}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font:600 12px Inter,sans-serif}.stack td:empty{display:none}}
+</style>
+<section class="band" id="rulesBand" style="background:var(--stone);border-top:3px solid var(--edge)">
+  <div class="rules">
+    <div><h2>How to play</h2><ol>
+      <li>Teams of 4–8 start on tile 1. Every team rolls once at the start.</li>
+      <li>Roll a d6 and move. Complete the task on your tile before you roll again.</li>
+      <li>Proof: screenshot with the drop/loot message and the event password visible in chat.</li>
+      <li>Drop counts are team totals: any mix of team members can contribute. Every drop in a raid counts, so 2 purples in one raid = 2.</li>
+      <li>Duplicates count unless the tile says otherwise.</li>
+      <li>You cannot overshoot tile 40 — you stop on it and must complete the finale.</li>
+      <li>First team to complete tile 40 wins. Suggested length: 10–14 days.</li>
+    </ol></div>
+        <div><h2>Event extras</h2><ul>
+      <li><b>Skip scroll:</b> each team gets one skip for the whole event — reroll without finishing a tile.</li>
+      <li><b>Stuck rule:</b> 48 h on one tile without progress → admins may allow a 50 KC alternative at that boss.</li>
+      <li>Untradeable/rare-table drops don't count unless the tile says so. A pet counts as one unique of that boss.</li>
+      <li>No buying drops, no boosting from outside the team.</li>
+    </ul></div>
+  </div>
+  <div class="list"><h2>All tiles</h2>
+    <table class="stack"><thead><tr><th>#</th><th>Tile</th><th>Task</th><th>Tier</th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+</section>
+
+</div>
+<style>
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;max-width:1240px;margin:0 auto}
+@media(max-width:980px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
+.mapbox{background:#2c5a80;border:3px solid var(--edge);border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 2px #00000055,0 10px 30px #0008}
+#wmap{display:block;width:100%;height:auto}
+#wmap .rg{cursor:pointer}
+#wmap .rg{transition:opacity .15s}
+#wmap .rg:hover,#wmap .rg:focus-visible{opacity:.86}
+#wmap .pin:hover rect,#wmap .pin:focus-visible rect{stroke:#ffe23a;stroke-width:2.5}
+#wmap .pin:focus{outline:none}
+#wmap .rg:focus{outline:none}
+#wmap text{font-family:"Pixelify Sans",sans-serif;pointer-events:none}
+.rbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rbtns button{min-height:40px;font-size:14px}
+.rbtns button.on{border-color:var(--yel);color:var(--yel)}
+.rp h3{font-size:26px}
+.rp .lead{color:var(--mute);margin:4px 0 10px;font-size:15px}
+.bl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.bl li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;background:#0003;border-radius:6px;padding:8px 10px;cursor:pointer;border:2px solid transparent}
+.bl li:hover,.bl li:focus-visible{border-color:var(--or);outline:none}
+.bl .tn{grid-row:span 3;font:700 20px/1 "Pixelify Sans",sans-serif;color:var(--yel);background:#1f1a14;border:1px solid #000;border-radius:5px;padding:6px 7px;align-self:start;min-width:2.2em;text-align:center}
+.bl .bn{font-weight:600}
+.bl .bt{font-size:14px;color:var(--mute)}
+.bl .bm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+</style>
+<section class="band" id="vMap" hidden>
+  <div class="top"><h1>Boss regions</h1><p>Every board tile placed on the map of Gielinor · tap a region</p></div>
+  <div class="mapwrap">
+    <div>
+      <div class="mapbox"><svg id="wmap" viewBox="25 22 950 500" role="group" aria-label="Schematic map of Gielinor regions"></svg></div>
+      <div class="rbtns" id="rbtns"></div>
+      <p style="font-size:13px;color:var(--mute);margin:8px 0 0">Illustrated map, not to scale. Pins show tile numbers at each boss (green = every team is past it); coloured dots under a region name are teams standing on a tile there.</p>
+    </div>
+    <aside class="card rp" id="rpanel"></aside>
+  </div>
+</section>
+<script>
+{
+const T=[null,
+["Start","Lumbridge","Roll to begin. No task.","S"],
+["Zulrah","Zulrah","3 uniques: tanzanite fang, magic fang, serpentine visage, onyx, mutagen or jar.","M"],
+["Vorkath","Vorkath","4× Vorkath's head and 1 dragonbone necklace (a visage or jar replaces the necklace).","M"],
+["Barrows","Barrows","8 unique Barrows equipment pieces (any brothers).","M"],
+["DKS","Dagannoth Kings","4 rings, at least 2 different kinds.","M"],
+["Grotesques","Grotesque Guardians","3 uniques: granite gloves, ring, hammer, black tourmaline core or jar.","M"],
+["Thermy","Thermonuclear smoke devil","Occult necklace AND smoke battlestaff.","M"],
+["Gorillas","Demonic gorillas","4 zenyte shards.","M"],
+["KQ","Kalphite Queen","2 uniques: KQ head, dragon chainbody or dragon 2h sword.","M"],
+["CG","Corrupted Gauntlet","3 crystal seeds (armour or weapon, any mix).","H"],
+["Cerberus","Cerberus","3 uniques: primordial, pegasian or eternal crystal, or smouldering stone.","M"],
+["Sire","Abyssal Sire","3 uniques: bludgeon pieces, abyssal dagger or unsired.","M"],
+["Muspah","Phantom Muspah","2 uniques: venator shard or ancient icon.","H"],
+["Arma","Kree'arra","3 uniques: armadyl armour pieces or hilt.","H"],
+["Zily","Commander Zilyana","3 uniques (max 1 Saradomin sword).","M"],
+["Bandos","General Graardor","3 uniques: bandos armour pieces or hilt.","H"],
+["K'ril","K'ril Tsutsaroth","3 uniques: staff of the dead, zamorakian spear, steam staff or hilt.","H"],
+["Titans","Royal Titans","3 Royal Titans uniques.","H"],
+["Wildy","Wilderness bosses","4 rings from Callisto/Artio, Vet'ion/Calvar'ion or Venenatis/Spindel.","H"],
+["Hydra","Alchemical Hydra","3 uniques: claw, leather, tail, eye/fang/heart or jar.","H"],
+["Moons","Moons of Peril","6 Moons armour or weapon pieces (any moons).","M"],
+["Huey","The Hueycoatl","2 Hueycoatl uniques.","H"],
+["TDs","Tormented Demons","2 uniques: tormented synapse or burning claw.","H"],
+["Caves","TzHaar Fight Caves","4 fire capes (different team members).","M"],
+["Corp","Corporeal Beast","2 uniques: any sigil or holy elixir.","E"],
+["Nightmare","Nightmare / Phosani's","2 uniques from either version.","E"],
+["DT2","DT2 bosses","4 uniques from Duke, Leviathan, Whisperer or Vardorvis (max 1 chromium ingot, quartz doesn't count).","H"],
+["Araxxor","Araxxor","3 uniques: noxious pieces, Araxyte fang or Araxyte head.","H"],
+["KC grind","Zulrah + Vorkath + Hydra","Team total of 300 KC across the three bosses during the event.","M"],
+["ToA","Tombs of Amascut","3 purples at 300+ invocation.","E"],
+["Yama","Yama","2 Yama uniques.","E"],
+["Doom","Doom of Mokhaiotl","2 uniques from the Doom.","E"],
+["Nex","Nex","2 Nex uniques.","E"],
+["CoX","Chambers of Xeric","3 purples (normal or CM).","E"],
+["ToB","Theatre of Blood","3 purples (normal or hard mode).","E"],
+["Hard raids","Hard raids","2 hard-mode completions (CM CoX, HMT or Expert ToA 400+) and 1 purple from one of them.","E"],
+["Sol Heredit","Fortis Colosseum","A rare from a Sol Heredit kill: Tonalztics of ralos, echo crystal or a Sunfire fanatic armour piece (Dizana's quiver doesn't count).","E"],
+["Voidwaker","Wilderness bosses","2 voidwaker pieces (hilt, blade or gem).","H"],
+["Purples","Any raid","5 raid purples from any raid(s).","E"],
+["Finale","Raid mega-rare","A mega-rare from any raid: Twisted bow (CoX), Scythe of vitur (ToB) or Tumeken's shadow (ToA).","E"]];
+const LAD=[];
+const SNK=[];
+const CP=[];
+const TN={M:"Medium",H:"High",E:"Elite",S:"Start"},TC={M:"#8d7a4f",H:"#b8621b",E:"#7b3aa6",S:"#3f7a33"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const lad=n=>LAD.find(l=>l[0]===n),snk=n=>SNK.find(s=>s[0]===n);
+const DEF=[{n:"Team Zamorak",c:"#d63b2f"},{n:"Team Saradomin",c:"#2f7fd6"},{n:"Team Guthix",c:"#2fa84f"},{n:"Team Armadyl",c:"#e0c12f"}];
+let S;try{S=JSON.parse(localStorage.getItem("tr-v2"))}catch(e){}
+if(!S)S={teams:DEF.map(t=>({...t,p:1,need:false,skip:true})),log:[],sel:1};
+const save=()=>{try{localStorage.setItem("tr-v2",JSON.stringify(S))}catch(e){}};
+const hist=[];
+const board=document.getElementById("board"),ov=document.getElementById("ov");
+// serpentine: bottom row 1-8 left→right
+const order=[];for(let r=4;r>=0;r--){const row=[];for(let c=0;c<8;c++)row.push(r*8+c+1);if(r%2)row.reverse();order.push(...row)}
+function drawBoard(){
+  board.querySelectorAll(".tile").forEach(e=>e.remove());
+  board.insertAdjacentHTML("beforeend",order.map(n=>{const t=T[n];const toks=S.teams.filter(x=>x.p===n).map(x=>`<span class="tok" style="background:${x.c}" title="${esc(x.n)}"></span>`).join("");
+    return `<div class="tile ${t[3]}${t[4]?" cp":""}" id="t${n}" data-n="${n}" tabindex="0" role="button" aria-label="Tile ${n}: ${esc(t[1])}"><div><div class="n">${n}</div><div class="b">${esc(t[0])}</div></div><div class="toks">${toks}</div></div>`}).join(""));
+  drawLinks();
+}
+function ctr(n){const e=document.getElementById("t"+n),b=board.getBoundingClientRect(),r=e.getBoundingClientRect();return[r.left-b.left+r.width/2,r.top-b.top+r.height/2,r.width]}
+function drawLinks(){
+  let h="";
+  for(const[a,b]of LAD){const[x1,y1,w]=ctr(a),[x2,y2]=ctr(b);const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*w*.13,ny=dx/L*w*.13;
+    h+=`<g stroke="#ffd54a" stroke-width="${Math.max(2,w*.045)}" stroke-linecap="round" opacity=".92" style="filter:drop-shadow(0 2px 2px #000a)"><line x1="${x1+nx}" y1="${y1+ny}" x2="${x2+nx}" y2="${y2+ny}"/><line x1="${x1-nx}" y1="${y1-ny}" x2="${x2-nx}" y2="${y2-ny}"/>`;
+    const k=Math.max(3,Math.round(L/(w*.35)));for(let i=1;i<k;i++){const t=i/k,cx=x1+dx*t,cy=y1+dy*t;h+=`<line x1="${cx+nx}" y1="${cy+ny}" x2="${cx-nx}" y2="${cy-ny}"/>`}h+="</g>"}
+  for(const[a,b]of SNK){const[x1,y1,w]=ctr(a),[x2,y2]=ctr(b);const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1;
+    const p=`M${x1} ${y1} C${mx+dy*.45} ${my-dx*.45-w*.2},${mx-dy*.45} ${my+dx*.45+w*.2},${x2} ${y2}`;
+    h+=`<g style="filter:drop-shadow(0 2px 2px #000a)" opacity=".92"><path d="${p}" fill="none" stroke="#7a1c14" stroke-width="${w*.16}" stroke-linecap="round"/><path d="${p}" fill="none" stroke="#e04a35" stroke-width="${w*.09}" stroke-linecap="round" stroke-dasharray="${w*.12} ${w*.08}"/><circle cx="${x1}" cy="${y1}" r="${w*.13}" fill="#7a1c14"/><circle cx="${x1-w*.04}" cy="${y1-w*.03}" r="${w*.025}" fill="#ffe23a"/><circle cx="${x1+w*.04}" cy="${y1-w*.03}" r="${w*.025}" fill="#ffe23a"/></g>`}
+  ov.innerHTML=h;board.appendChild(ov);
+}
+const ro=new ResizeObserver(drawLinks);ro.observe(board);
+function detail(n){const t=T[n],l=lad(n),s=snk(n);let x="";
+  if(l)x+=`<div class="x"><b>Ladder to ${l[1]}</b> — climb challenge: ${esc(l[2])}</div>`;
+  if(s)x+=`<div class="x"><b>Snake to ${s[1]}</b> — escape challenge: ${esc(s[2])}</div>`;
+  if(t[4])x+=`<div class="x">Checkpoint: you can't be sent below this tile once it's done.</div>`;
+  return `<div class="card det"><div class="row" style="align-items:baseline;justify-content:space-between"><span class="num">${n}</span><span class="pill" style="background:${TC[t[3]]}">${TN[t[3]]}</span></div><h3>${esc(t[1])}</h3><p>${esc(t[2])}</p>${x}</div>`}
+function teamCard(t,i){const l=lad(t.p),s=snk(t.p);let st,acts="";
+  if(t.p===40&&t.won)st="Finished!";
+  else if(t.need){st=`On ${t.p} · ${esc(T[t.p][0])} — complete the task`;
+    acts+=`<button data-a="done" data-i="${i}">Tile complete</button>`;
+    if(l)acts+=`<button data-a="climb" data-i="${i}">Climbed → ${l[1]}</button>`;
+    if(s)acts+=`<button data-a="slide" data-i="${i}">Slide → ${s[1]}</button>`;
+    if(t.skip&&t.p!==40)acts+=`<button data-a="skip" data-i="${i}">Use skip</button>`;}
+  else{st=`On ${t.p} · ready to roll`;acts+=`<button data-a="roll" data-i="${i}">Roll d6</button>`}
+  return `<div class="card team"><span class="dot" style="background:${t.c}"></span><span class="nm">${esc(t.n)}</span><span class="pos">${t.p}</span><div class="st">${st}</div><div class="acts">${acts}</div></div>`}
+function render(){
+  document.getElementById("side").innerHTML=detail(S.sel)+S.teams.map(teamCard).join("")+
+  `<div class="card"><h3>Event log</h3><ol class="log" reversed>${S.log.slice(-30).reverse().map(x=>`<li>${esc(x)}</li>`).join("")||"<li>No moves yet.</li>"}</ol><div class="row" style="margin-top:10px"><button data-a="undo" ${hist.length?"":"disabled"}>Undo</button><button data-a="reset">Reset board</button></div><p style="font-size:13px;color:var(--mute);margin:8px 0 0">Positions are saved in this browser only. Sample team names — rename by clicking a team name.</p></div>`;
+  drawBoard();drawMap();save();
+}
+function floor(t){let f=1;for(const c of CP)if(t.cp&&t.cp>=c)f=c;return f}
+function act(a,i){
+  if(a==="reset"){if(!document.getElementById("side").dataset.ok){document.getElementById("side").dataset.ok=1;S.log.push("Press Reset again to confirm.");render();return}
+    delete document.getElementById("side").dataset.ok;hist.length=0;S={teams:DEF.map(t=>({...t,p:1,need:false,skip:true})),log:[],sel:1};render();return}
+  if(a==="undo"){if(hist.length){S=JSON.parse(hist.pop())}render();return}
+  hist.push(JSON.stringify(S));const t=S.teams[i];
+  if(a==="roll"){const d=1+Math.floor(Math.random()*6);const np=Math.min(40,t.p+d);S.log.push(`${t.n} rolled ${d}: ${t.p} → ${np}`);t.p=np;t.need=true;S.sel=np}
+  else if(a==="done"){if(CP.includes(t.p))t.cp=t.p;S.log.push(`${t.n} completed tile ${t.p}`);if(t.p===40){t.won=true;S.log.push(`${t.n} wins the race!`)}t.need=false}
+  else if(a==="climb"){const l=lad(t.p);S.log.push(`${t.n} climbed ${l[0]} → ${l[1]}`);t.p=l[1];S.sel=t.p}
+  else if(a==="slide"){const s=snk(t.p);const to=Math.max(s[1],floor(t));S.log.push(`${t.n} slid ${s[0]} → ${to}`);t.p=to;S.sel=to}
+  else if(a==="skip"){t.skip=false;t.need=false;S.log.push(`${t.n} used their skip on tile ${t.p}`)}
+  render();
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(b){act(b.dataset.a,+b.dataset.i);return}
+  const tl=e.target.closest(".tile");if(tl){S.sel=+tl.dataset.n;render();document.getElementById("side").scrollIntoView({block:"nearest",behavior:"smooth"});return}
+  const nm=e.target.closest(".team .nm");if(nm){const i=[...document.querySelectorAll(".team .nm")].indexOf(nm);nm.contentEditable="true";nm.focus();nm.onblur=()=>{S.teams[i].n=nm.textContent.trim().slice(0,30)||S.teams[i].n;render()};nm.onkeydown=k=>{if(k.key==="Enter"){k.preventDefault();nm.blur()}}}});
+document.addEventListener("keydown",e=>{const tl=e.target.closest&&e.target.closest(".tile");if(tl&&(e.key==="Enter"||e.key===" ")){e.preventDefault();S.sel=+tl.dataset.n;render();document.getElementById("t"+S.sel).focus()}});
+document.getElementById("tb").innerHTML=T.slice(1).map((t,k)=>{const n=k+1,l=lad(n),s=snk(n);const sp=[l?`Ladder → ${l[1]}: ${l[2]}`:"",s?`Snake → ${s[1]}: escape with ${s[2]}`:"",t[4]?"Checkpoint":""].filter(Boolean).join(" · ");
+  return `<tr><td>${n}</td><td><b>${esc(t[1])}</b></td><td>${esc(t[2])}</td><td><span class="pill" style="background:${TC[t[3]]}">${TN[t[3]]}</span></td></tr>`}).join("");
+
+const P=a=>"M"+a.map(q=>q.join(" ")).join("L")+"Z";
+const REG=[
+{id:"kourend",n:"Great Kourend",d:"The western continent of Zeah: Mount Karuulm, Mount Quidamortem and the Chasm of Fire.",f:"#6e8a36",pat:"forest",pts:[[75,135],[150,92],[240,62],[305,92],[300,160],[292,230],[245,268],[170,262],[108,232],[80,182]],l:[205,205],b:[[20,"Alchemical Hydra","Mount Karuulm"],[34,"Chambers of Xeric","Mount Quidamortem"],[31,"Yama","Chasm of Fire, Shayzien"],[36,"CM Chambers of Xeric","Hard raid option"],[29,"Alchemical Hydra KC","Part of the KC grind"]]},
+{id:"varlamore",n:"Varlamore",d:"The Shining Kingdom south of Kourend, including Civitas illa Fortis and the Stranglewood.",f:"#a99843",pat:"dunes",pts:[[50,262],[130,250],[200,272],[262,292],[302,330],[292,402],[232,442],[150,448],[88,422],[45,350]],l:[205,395],b:[[21,"Moons of Peril","Neypotzli"],[22,"The Hueycoatl",""],[37,"Sol Heredit","Fortis Colosseum"],[32,"Doom of Mokhaiotl","Ruins of Mokhaiotl, Tlati Rainforest"],[27,"Vardorvis","DT2 boss, Stranglewood"]]},
+{id:"tirannwn",n:"Tirannwn",d:"The elven lands in the far west of the mainland, home to Prifddinas.",f:"#3f6e2a",pat:"forest",pts:[[362,205],[420,188],[446,202],[440,300],[446,382],[402,398],[360,372],[350,292]],l:[398,330],b:[[2,"Zulrah","Zul-Andra"],[10,"Corrupted Gauntlet","Prifddinas"],[29,"Zulrah KC","Part of the KC grind"]]},
+{id:"fremennik",n:"Fremennik Provinces",d:"The frozen north: Rellekka, Waterbirth Island, Ungael and the Ghorrock area.",f:"#8b8063",pat:"snow",sn:"Fremennik",pts:[[540,168],[560,122],[600,86],[652,86],[656,150],[640,215],[600,220],[572,215]],l:[594,186],b:[[3,"Vorkath","Ungael"],[5,"Dagannoth Kings","Waterbirth Island"],[13,"Phantom Muspah","Ghorrock Dungeon"],[27,"Duke Sucellus","DT2 boss, Ghorrock Prison"],[29,"Vorkath KC","Part of the KC grind"]]},
+{id:"kandarin",n:"Kandarin",d:"Ardougne, Yanille and the smoke devil dungeon near Castle Wars.",f:"#5f8a2f",pat:"forest",pts:[[420,188],[470,152],[540,168],[572,215],[577,290],[562,345],[542,410],[512,446],[480,442],[460,396],[446,382],[440,300],[446,202]],l:[505,300],b:[[7,"Thermonuclear smoke devil","Smoke Devil Dungeon"]]},
+{id:"asgarnia",n:"Asgarnia",d:"Falador, Taverley and Trollheim, with the God Wars Dungeon to the north.",f:"#6f9a3a",pat:"grass",pts:[[572,215],[640,215],[700,228],[690,282],[682,346],[632,352],[600,336],[577,290]],l:[632,292],b:[[11,"Cerberus","Taverley Dungeon"],[14,"Kree'arra","God Wars Dungeon"],[15,"Commander Zilyana","God Wars Dungeon"],[16,"General Graardor","God Wars Dungeon"],[17,"K'ril Tsutsaroth","God Wars Dungeon"],[33,"Nex","Ancient Prison, God Wars Dungeon"],[18,"Royal Titans","Asgarnian Ice Dungeon"],[27,"The Whisperer","DT2 boss, Lassar Undercity"]]},
+{id:"wild",n:"Wilderness",d:"The dangerous north-east, plus the Abyss reached from it.",f:"#3a2f24",pat:"wild",pts:[[652,86],[792,86],[796,226],[700,228],[640,215],[656,150]],l:[722,112],b:[[19,"Callisto, Vet'ion, Venenatis","And their singles variants"],[38,"Voidwaker pieces","Any wildy boss"],[25,"Corporeal Beast","Lair entrance in the Wilderness"],[12,"Abyssal Sire","Abyssal Nexus, through the Abyss"]]},
+{id:"misthalin",n:"Misthalin",d:"Lumbridge and Varrock, with the Chasm of Tears under the Lumbridge Swamp.",f:"#7aa444",pat:"grass",pts:[[700,228],[796,226],[790,286],[742,292],[722,302],[716,346],[682,346],[690,282]],l:[742,262],b:[[23,"Tormented Demons","Ancient Guthixian Temple"]]},
+{id:"morytania",n:"Morytania",d:"The vampyre swamps east of the River Salve: Barrows, the Slayer Tower, Slepe and Ver Sinhaza.",f:"#33452c",pat:"swamp",pts:[[796,226],[860,206],[912,216],[918,300],[902,342],[842,348],[830,302],[790,286]],l:[878,226],b:[[4,"Barrows","Barrows crypts"],[6,"Grotesque Guardians","Slayer Tower roof"],[26,"Nightmare / Phosani's","Slepe"],[28,"Araxxor","Morytania Spider Cave"],[35,"Theatre of Blood","Ver Sinhaza"],[36,"Hard Mode ToB","Hard raid option"]]},
+{id:"desert",n:"Kharidian Desert",d:"Al Kharid to Menaphos, plus the Scar reached through the Temple of the Eye.",f:"#d6b560",pat:"dunes",pts:[[742,292],[790,286],[830,302],[842,380],[832,470],[802,506],[760,502],[722,472],[710,402],[716,346],[722,302]],l:[778,420],b:[[9,"Kalphite Queen","Kalphite Lair"],[30,"Tombs of Amascut","Necropolis"],[36,"Expert ToA (400+)","Hard raid option"],[27,"The Leviathan","DT2 boss, the Scar"]]},
+{id:"karamja",n:"Karamja",d:"The tropical island south of Asgarnia, including Mor Ul Rek and Ape Atoll.",f:"#3f7a2a",pat:"forest",pts:[[586,350],[640,342],[658,382],[652,432],[602,438],[578,402]],extra:[[[562,462],[602,456],[608,486],[570,494]]],l:[612,368],b:[[24,"TzHaar Fight Caves","Mor Ul Rek"],[8,"Demonic gorillas","Crash Site Cavern, Ape Atoll"]]}];
+const PINS=[["kourend",112,140,[20]],["kourend",96,178,[34,36]],["kourend",160,176,[31]],["varlamore",188,318,[21]],["varlamore",248,300,[22]],["varlamore",280,362,[37]],["varlamore",108,364,[32]],["varlamore",66,284,[27]],
+["tirannwn",412,372,[2]],["tirannwn",405,262,[10]],["fremennik",585,62,[3]],["fremennik",508,150,[5]],["fremennik",612,104,[13,27]],["kandarin",486,380,[7]],
+["asgarnia",626,232,[14,15,16,17,33]],["asgarnia",596,262,[11]],["asgarnia",662,330,[18]],["asgarnia",666,262,[27]],["wild",705,160,[19,38]],["wild",762,140,[25]],["wild",680,200,[12]],
+["misthalin",728,330,[23]],["morytania",812,266,[6]],["morytania",872,270,[28]],["morytania",900,300,[26]],["morytania",858,312,[4]],["morytania",874,334,[35,36]],
+["desert",742,368,[9]],["desert",770,458,[30,36]],["desert",800,326,[27]],["karamja",636,430,[24]],["karamja",586,474,[8]]];
+const ANY=[[39,"Raid purples","Any raid: Kourend, Morytania or Desert"],[40,"Raid mega-rare","Any raid: Kourend, Morytania or Desert"]];
+let reg=null;try{reg=localStorage.getItem("tr-reg")}catch(e){}
+if(!REG.some(r=>r.id===reg))reg="asgarnia";
+let pinT=null;
+const wmap=document.getElementById("wmap");
+const DEFS=`<defs>
+<filter id="rough" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700"><feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="16" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="shal" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="700"><feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="16" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="5"/></filter>
+<pattern id="wv" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M0 13 Q11.5 7 23 13 T46 13" fill="none" stroke="#3c6f97" stroke-width="1.6" opacity=".6"/></pattern>
+<pattern id="forest" width="18" height="16" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3.2" fill="#24411a" opacity=".55"/><circle cx="14" cy="12" r="2.6" fill="#24411a" opacity=".5"/><circle cx="4.4" cy="4.2" r="1.1" fill="#b8d27a" opacity=".35"/></pattern>
+<pattern id="grass" width="22" height="18" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.2" fill="#2f5a1d" opacity=".45"/><path d="M14 14 l2 -4 l2 4" stroke="#3a6a24" stroke-width="1.2" fill="none" opacity=".6"/></pattern>
+<pattern id="dunes" width="30" height="16" patternUnits="userSpaceOnUse"><path d="M0 10 Q8 4 15 10 T30 10" fill="none" stroke="#9a7b35" stroke-width="1.4" opacity=".5"/><circle cx="24" cy="4" r="1" fill="#fff6c8" opacity=".5"/></pattern>
+<pattern id="swamp" width="20" height="18" patternUnits="userSpaceOnUse"><ellipse cx="6" cy="6" rx="4" ry="2" fill="#4b6a3e" opacity=".6"/><circle cx="15" cy="13" r="2.6" fill="#14200f" opacity=".7"/><circle cx="3" cy="15" r="1" fill="#9fb46c" opacity=".4"/></pattern>
+<pattern id="wild" width="26" height="22" patternUnits="userSpaceOnUse"><path d="M2 4 l6 5 l-3 6 l7 4" stroke="#c9862a" stroke-width="1.3" fill="none" opacity=".55"/><circle cx="19" cy="8" r="2.2" fill="#1a140e" opacity=".8"/></pattern>
+<pattern id="snow" width="20" height="18" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.4" fill="#4a4a38" opacity=".45"/><circle cx="14" cy="12" r="1.2" fill="#fff" opacity=".55"/></pattern>
+<pattern id="snowcap" width="16" height="14" patternUnits="userSpaceOnUse"><rect width="16" height="14" fill="#e9eef0"/><circle cx="4" cy="4" r="1.6" fill="#b9c6cc"/><circle cx="12" cy="10" r="1.2" fill="#c9d4d8"/></pattern>
+<radialGradient id="vig" cx="50%" cy="50%" r="75%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".45"/></radialGradient>
+</defs>`;
+const ISLES=[[[360,95],[392,82],[405,104],[378,120]],[[440,112],[470,104],[478,128],[448,134]],[[498,140],[520,136],[522,158],[500,160]],[[572,48],[598,44],[602,64],[576,70]],[[600,300],[618,298],[620,318],[602,320]],[[880,380],[930,372],[936,400],[886,406]],[[870,60],[920,52],[930,92],[880,100]],[[372,420],[430,410],[448,452],[392,468],[366,448]]];
+const SEAS=[["Western Ocean",330,470],["Northern Ocean",470,40],["Kharidian Sea",640,520],["Eastern Ocean",900,470],["Sunset Ocean",160,520],["Gulf of Kourend",330,180]];
+function drawMap(){
+  const here=id=>S.teams.filter(t=>REG.find(r=>r.id===id).b.some(b=>b[0]===t.p));
+  const land=r=>[r.pts,...(r.extra||[])].map(P).join("");
+  const all=REG.map(land).join("")+ISLES.map(P).join("");
+  let h=DEFS+`<rect width="1000" height="700" fill="#2c5a80"/><rect width="1000" height="700" fill="url(#wv)"/>`;
+  h+=`<path d="${all}" fill="#5f97b8" stroke="#5f97b8" stroke-width="26" stroke-linejoin="round" filter="url(#shal)" opacity=".85"/>`;
+  h+=`<g filter="url(#rough)"><path d="${ISLES.map(P).join("")}" fill="#7a9a46" stroke="#2b2116" stroke-width="1.5"/><path d="${ISLES.map(P).join("")}" fill="url(#forest)"/>`;
+  h+=REG.map(r=>`<g class="rg${r.id===reg?" on":""}" data-r="${r.id}" tabindex="0" role="button" aria-label="${esc(r.n)}, ${r.b.length} tiles"><path d="${land(r)}" fill="${r.f}" stroke="#2b2116" stroke-width="1.6" stroke-linejoin="round"/><path d="${land(r)}" fill="url(#${r.pat})" style="stroke:none"/></g>`).join("");
+  h+=`<path d="M560 122 L600 86 L652 86 L650 128 L610 140 L575 140Z" fill="url(#snowcap)" opacity=".92" style="pointer-events:none"/><path d="M75 135 L150 92 L240 62 L305 92 L302 120 L230 112 L150 128 L90 150Z" fill="url(#snowcap)" opacity=".92" style="pointer-events:none"/>`;
+  h+=`</g>`;
+  // rivers
+  h+=`<g fill="none" stroke="#4f8fbf" stroke-linecap="round" filter="url(#rough)" style="pointer-events:none"><path d="M796 226 Q800 250 791 286 Q805 300 830 302" stroke-width="4"/><path d="M742 292 Q735 320 722 360 Q718 420 735 470" stroke-width="3.5"/><path d="M470 300 Q500 280 540 300" stroke-width="2.5"/><path d="M140 200 Q190 230 250 215" stroke-width="2.5"/></g>`;
+  // selected outline
+  const R=REG.find(r=>r.id===reg);
+  h+=`<path d="${land(R)}" fill="#ffe23a22" stroke="#ffe23a" stroke-width="3.5" stroke-linejoin="round" filter="url(#rough)" style="pointer-events:none"/>`;
+  h+=`<rect width="1000" height="700" fill="url(#vig)" style="pointer-events:none"/>`;
+  h+=SEAS.map(([t,x,y])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="13" fill="#9fe3ff" font-style="italic" opacity=".85">${t}</text>`).join("");
+  h+=REG.map(r=>{const tm=here(r.id);return `<g style="pointer-events:none"><text x="${r.l[0]}" y="${r.l[1]}" text-anchor="middle" font-size="16" font-weight="700" fill="#ff981f" stroke="#000" stroke-width="3.5" paint-order="stroke">${esc(r.sn||r.n)}</text>${tm.map((t,k)=>`<circle cx="${r.l[0]-((tm.length-1)*7)+k*14}" cy="${r.l[1]+12}" r="5.5" fill="${t.c}" stroke="#fff" stroke-width="2"/>`).join("")}</g>`}).join("");
+  h+=PINS.map(([rid,x,y,ts],i)=>{const lab=ts.length>2?"GWD":ts.join("/"),w=Math.max(22,lab.length*8.5+10),hot=ts.includes(pinT)&&rid===reg,done=ts.every(t=>S.teams.some(q=>q.p>t));
+    return `<g class="pin" data-i="${i}" tabindex="0" role="button" aria-label="Tiles ${ts.join(", ")}" style="cursor:pointer"><title>${ts.map(t=>t+": "+T[t][1]).join("\n")}</title><path d="M${x} ${y} l-5 -8 h10z" fill="#1f1a14"/><rect x="${x-w/2}" y="${y-27}" width="${w}" height="20" rx="5" fill="${hot?"#ff981f":"#1f1a14"}" stroke="${rid===reg?"#ffe23a":"#000"}" stroke-width="${rid===reg?2:1}"/><text x="${x}" y="${y-12}" text-anchor="middle" font-size="14" font-weight="700" fill="${hot?"#1f1a14":done?"#9be37a":"#ffe23a"}">${lab}</text></g>`}).join("");
+  wmap.innerHTML=h;
+  document.getElementById("rbtns").innerHTML=REG.map(r=>`<button data-r="${r.id}" class="${r.id===reg?"on":""}">${esc(r.n)} (${r.b.length})</button>`).join("");
+  const row=b=>{const t=T[b[0]],tm=S.teams.filter(x=>x.p===b[0]),past=S.teams.filter(x=>x.p>b[0]).length;
+    return `<li tabindex="0" data-t="${b[0]}"${b[0]===pinT?' style="border-color:#ff981f"':""}><span class="tn">${b[0]}</span><span class="bn">${esc(b[1])}</span><span class="bt">${b[2]?esc(b[2])+" · ":""}${esc(t[2])}</span><span class="bm"><span class="pill" style="background:${TC[t[3]]}">${TN[t[3]]}</span>${past}/${S.teams.length} teams done${tm.map(x=>`<span class="tok" style="background:${x.c};width:12px;height:12px" title="${esc(x.n)}"></span>`).join("")}</span></li>`};
+  document.getElementById("rpanel").innerHTML=`<h3>${esc(R.n)}</h3><p class="lead">${esc(R.d)}</p><ul class="bl">${R.b.slice().sort((a,b)=>a[0]-b[0]).map(row).join("")}</ul><h3 style="font-size:18px;margin:16px 0 8px">Any region</h3><ul class="bl">${ANY.map(row).join("")}</ul>`;
+}
+function pick(id,t){reg=id;pinT=t??null;try{localStorage.setItem("tr-reg",id)}catch(e){}drawMap()}
+wmap.addEventListener("click",e=>{const pn=e.target.closest(".pin");if(pn){const q=PINS[+pn.dataset.i];pick(q[0],q[3][0]);return}const g=e.target.closest(".rg");if(g)pick(g.dataset.r)});
+wmap.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const pn=e.target.closest(".pin");if(pn){e.preventDefault();const i=pn.dataset.i,q=PINS[+i];pick(q[0],q[3][0]);wmap.querySelector(`.pin[data-i="${i}"]`).focus();return}const g=e.target.closest(".rg");if(g){e.preventDefault();pick(g.dataset.r);wmap.querySelector(`.rg[data-r="${g.dataset.r}"]`).focus()}});
+document.getElementById("rbtns").addEventListener("click",e=>{const b=e.target.closest("button[data-r]");if(b)pick(b.dataset.r)});
+document.getElementById("rpanel").addEventListener("click",e=>{const li=e.target.closest("li[data-t]");if(li){S.sel=+li.dataset.t;location.hash="board";render()}});
+document.getElementById("rpanel").addEventListener("keydown",e=>{const li=e.target.closest("li[data-t]");if(li&&e.key==="Enter"){S.sel=+li.dataset.t;location.hash="board";render()}});
+function route(){const m=location.hash==="#map";document.getElementById("vMap").hidden=!m;document.getElementById("vRace").hidden=m;
+  document.getElementById("tabMap").toggleAttribute("aria-current",m);document.getElementById("tabBoard").toggleAttribute("aria-current",!m);
+  if(m)document.getElementById("tabMap").setAttribute("aria-current","page");else document.getElementById("tabBoard").setAttribute("aria-current","page");
+  if(!m)requestAnimationFrame(drawLinks)}
+window.addEventListener("hashchange",route);
+render();route();
+}
+</script>
+</body>
+</html>
